@@ -65,8 +65,8 @@ export type ISeen = { dateDone: Date | null; release: Date | null; rated?: Date 
 export type IRatings = { dates: Record<string, Date>; latest?: Date }
 
 export function parseReleaseDate(release?: string | null | 0): Date | null {
-  if (!release) return null
-  const [year, month, day] = release.split('-')
+  const [year, month, day] = release ? release.split('-') : []
+  if (!/^\d{4}$/.test(year ?? '')) return null
   const orFirst = (part?: string) => (Number(part) ? part : '01')
   const date = new Date(`${year}-${orFirst(month)}-${orFirst(day)}`)
   return isNaN(date.getTime()) ? null : date
