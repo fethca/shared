@@ -152,7 +152,7 @@ export const providerSchema = z.object({ id: z.string(), name: z.string(), url: 
 
 export type IProviders = z.infer<typeof providerSchema>
 
-export const senscritiqueSchema = scMovieSchema.omit({ medias: true }).merge(
+export const SCSchema = scMovieSchema.omit({ medias: true }).merge(
   z.object({
     actors: z.array(actorSchema),
     countries: z.array(z.string()),
@@ -165,7 +165,7 @@ export const senscritiqueSchema = scMovieSchema.omit({ medias: true }).merge(
 )
 
 export const movieSchema = z.object({
-  senscritique: senscritiqueSchema,
+  senscritique: SCSchema,
   tmdb: tmbdbSchema.optional(),
   providers: z.array(providerSchema).default([]),
   search: z.string().default(''),
