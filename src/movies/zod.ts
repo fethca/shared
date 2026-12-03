@@ -30,12 +30,9 @@ export const actorsSchema = z
 export const directorSchemaFormat = z
   .object({
     name: z.string(),
-    contact: z.object({
-      picture: z.string(),
-      id: z.number(),
-    }),
+    contact: z.object({ picture: z.string(), id: z.number() }).nullable(),
   })
-  .transform(({ name, contact }) => ({ name, picture: contact.picture, id: contact.id }))
+  .transform(({ name, contact }) => (contact ? { name, picture: contact.picture, id: contact.id } : null))
 
 export const directorSchema = z.object({
   name: z.string(),
@@ -45,6 +42,7 @@ export const directorSchema = z.object({
 
 export const directorsSchema = z
   .array(directorSchemaFormat)
+  .transform((directors) => directors.filter((director) => director !== null))
   .nullable()
   .transform((value) => value || [])
 
