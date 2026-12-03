@@ -1,5 +1,6 @@
-import { fetchSCRatings, fetchSCWatched, ISeen } from './client.js'
-import { ISCAccount, IWatched, SCAccount } from './mongo.js'
+import { fetchSCRatings, fetchSCWatched } from './client.js'
+import { SCAccount } from './mongo.js'
+import { ISCAccount, ISeen, IWatched } from './zod.js'
 
 const week = 7 * 24 * 60 * 60 * 1000
 

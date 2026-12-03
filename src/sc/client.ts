@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { collectionSchema, feedSchema, IRatings, IRatingsOptions, ISeen, userSchema } from './zod.js'
 
 const collectionPageSize = 1000
 const feedPageSize = 2000
@@ -20,49 +21,6 @@ const feedQuery = `query Feed($limit: Int, $offset: Int, $universes: [String], $
     feeds { dateCreation rating product { id } }
   }
 }`
-
-const userSchema = z.object({ data: z.object({ user: z.object({ id: z.number() }).nullable() }) })
-
-const collectionSchema = z.object({
-  data: z.object({
-    user: z
-      .object({
-        id: z.number(),
-        collection: z.object({
-          total: z.number(),
-          products: z.array(
-            z.object({
-              id: z.number(),
-              dateRelease: z.string().nullable(),
-              dateReleaseOriginal: z.string().nullable(),
-              yearOfProduction: z.number().nullable(),
-              otherUserInfos: z.object({ dateDone: z.coerce.date().nullable() }).nullable(),
-            }),
-          ),
-        }),
-      })
-      .nullable(),
-  }),
-})
-
-const feedSchema = z.object({
-  data: z.object({
-    feed: z.array(
-      z.object({
-        feeds: z.array(
-          z.object({
-            dateCreation: z.coerce.date(),
-            rating: z.number().nullable(),
-            product: z.object({ id: z.number() }).nullable(),
-          }),
-        ),
-      }),
-    ),
-  }),
-})
-
-export type ISeen = { dateDone: Date | null; release: Date | null; rated?: Date }
-export type IRatings = { dates: Record<string, Date>; latest?: Date }
 
 export function parseReleaseDate(release?: string | null | 0): Date | null {
   const [year, month, day] = release ? release.split('-') : []
@@ -102,11 +60,8 @@ async function fetchCollection(url: string, username: string) {
   }
 }
 
-export async function fetchSCRatings(
-  url: string,
-  userId: number,
-  { since, pageSize = feedPageSize }: { since?: Date; pageSize?: number } = {},
-): Promise<IRatings> {
+export async function fetchSCRatings(url: string, userId: number, options: IRatingsOptions = {}): Promise<IRatings> {
+  const { since, pageSize = feedPageSize } = options
   const ratings: IRatings = { dates: {} }
   for (let offset = 0; ; offset += pageSize) {
     const variables = { limit: pageSize, offset, universes: ['movie'], userId }
