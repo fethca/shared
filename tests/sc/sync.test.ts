@@ -1,5 +1,5 @@
 import {
-  SCAccount,
+  SCAccountModel,
   fetchSCUserId,
   parseReleaseDate,
   fetchSCWatched,
@@ -7,8 +7,8 @@ import {
   syncSCActivity,
 } from '../../src/index.sc.js'
 
-type IProduct = { id: number; dateDone?: string; dateRelease?: string; yearOfProduction?: number }
-type IFeed = { id: number; rating: number | null; dateCreation: string }
+type Product = { id: number; dateDone?: string; dateRelease?: string; yearOfProduction?: number }
+type Feed = { id: number; rating: number | null; dateCreation: string }
 
 const url = 'https://sc'
 const requests: { query: string; variables: Record<string, unknown> }[] = []
@@ -17,7 +17,7 @@ function respond(body: unknown) {
   return Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response)
 }
 
-function mockSC(collection: IProduct[], feeds: IFeed[] = [], total = collection.length) {
+function mockSC(collection: Product[], feeds: Feed[] = [], total = collection.length) {
   requests.length = 0
   vi.spyOn(global, 'fetch').mockImplementation((_url, init) => {
     const { query, variables } = JSON.parse(String(init?.body))
@@ -41,12 +41,12 @@ function mockSC(collection: IProduct[], feeds: IFeed[] = [], total = collection.
 }
 
 function mockAccount(account: object | null) {
-  vi.spyOn(SCAccount, 'findOne').mockReturnValue({ lean: vi.fn().mockResolvedValue(account) } as never)
+  vi.spyOn(SCAccountModel, 'findOne').mockReturnValue({ lean: vi.fn().mockResolvedValue(account) } as never)
 }
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-02'), toFake: ['Date'] })
-  vi.spyOn(SCAccount, 'updateOne').mockResolvedValue({} as never)
+  vi.spyOn(SCAccountModel, 'updateOne').mockResolvedValue({} as never)
 })
 
 afterEach(() => {
@@ -115,7 +115,7 @@ describe('syncSC', () => {
       [{ id: 2, rating: 7, dateCreation: '2021-01-01' }],
     )
     await syncSC(url, 'aaduduv')
-    expect(SCAccount.updateOne).toHaveBeenCalledWith(
+    expect(SCAccountModel.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       {
         userId: 42,
@@ -131,7 +131,7 @@ describe('syncSC', () => {
     mockAccount({ watched: { 1: new Date('2026-11-01'), 2: null }, syncedAt: new Date('2026-11-20') })
     mockSC([{ id: 1 }, { id: 2, dateRelease: '2010-01-01' }, { id: 3, dateRelease: '2010-01-01' }])
     await syncSC(url, 'aaduduv')
-    expect(SCAccount.updateOne).toHaveBeenCalledWith(
+    expect(SCAccountModel.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       expect.objectContaining({
         watched: { 1: new Date('2026-11-01'), 2: new Date('2010-01-01'), 3: new Date('2026-12-02') },
@@ -144,7 +144,7 @@ describe('syncSC', () => {
     mockAccount({ watched: { 1: null } })
     mockSC([])
     await syncSC(url, 'aaduduv')
-    expect(SCAccount.updateOne).not.toHaveBeenCalled()
+    expect(SCAccountModel.updateOne).not.toHaveBeenCalled()
   })
 })
 
@@ -170,7 +170,7 @@ describe('syncSCActivity', () => {
     await syncSCActivity(url, 'aaduduv')
     expect(requests).toHaveLength(1)
     expect(requests[0].variables).toEqual({ limit: 50, offset: 0, universes: ['movie'], userId: 42 })
-    expect(SCAccount.updateOne).toHaveBeenCalledWith(
+    expect(SCAccountModel.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       { $set: { 'watched.3': new Date('2026-12-01'), activityAt: new Date('2026-12-01') } },
     )

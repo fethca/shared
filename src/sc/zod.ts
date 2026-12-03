@@ -40,16 +40,16 @@ export const feedSchema = z.object({
   }),
 })
 
-export type IWatched = Record<string, Date | null>
+export type Watched = Record<string, Date | null>
 
-export type ISCAccount = {
+export type SCAccount = {
   username: string
   userId?: number
-  watched: IWatched
+  watched: Watched
   syncedAt?: Date
   activityAt?: Date
 }
 
-export type ISeen = { dateDone: Date | null; release: Date | null; rated?: Date }
-export type IRatings = { dates: Record<string, Date>; latest?: Date }
-export type IRatingsOptions = { since?: Date; pageSize?: number }
+export type Seen = { dateDone: Date | null; release: Date | null; rated?: Date }
+export type Ratings = { dates: Record<string, Date>; latest?: Date }
+export type RatingsOptions = { since?: Date; pageSize?: number }

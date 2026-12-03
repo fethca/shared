@@ -8,4 +8,4 @@ export const SCAccountDBSchema = new Schema({
   activityAt: { type: Date },
 })
 
-export const SCAccount = mongoose.model('senscritique_account', SCAccountDBSchema)
+export const SCAccountModel = mongoose.model('senscritique_account', SCAccountDBSchema)
