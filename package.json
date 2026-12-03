@@ -10,7 +10,7 @@
     "./types": "./dist/index.types.js",
     "./mongo": "./dist/index.mongo.js",
     "./helpers": "./dist/index.helpers.js",
-    "./senscritique": "./dist/index.senscritique.js"
+    "./sc": "./dist/index.sc.js"
   },
   "license": "ISC",
   "scripts": {

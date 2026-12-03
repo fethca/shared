@@ -2,7 +2,7 @@ import mongoose, { Schema } from 'mongoose'
 
 export type IWatched = Record<string, Date | null>
 
-export type ISensCritiqueAccount = {
+export type ISCAccount = {
   username: string
   userId?: number
   watched: IWatched
@@ -10,7 +10,7 @@ export type ISensCritiqueAccount = {
   activityAt?: Date
 }
 
-export const SensCritiqueAccountDBSchema = new Schema({
+export const SCAccountDBSchema = new Schema({
   username: { type: String, required: true, index: true, unique: true },
   userId: { type: Number },
   watched: { type: Map, of: Date, default: {} },
@@ -18,4 +18,4 @@ export const SensCritiqueAccountDBSchema = new Schema({
   activityAt: { type: Date },
 })
 
-export const SensCritiqueAccount = mongoose.model('senscritique_account', SensCritiqueAccountDBSchema)
+export const SCAccount = mongoose.model('senscritique_account', SCAccountDBSchema)

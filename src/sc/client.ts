@@ -72,18 +72,17 @@ export function parseReleaseDate(release?: string | null | 0): Date | null {
   return isNaN(date.getTime()) ? null : date
 }
 
-async function graphql(url: string, query: string, variables: object): Promise<unknown> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-  })
+async function graphql<T extends z.ZodType>(url: string, schema: T, query: string, variables: object) {
+  const body = JSON.stringify({ query, variables })
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
   if (!response.ok) throw new Error(`SensCritique answered ${response.status}`)
-  return response.json()
+  const json = await response.json()
+  return schema.parse(json)
 }
 
-export async function fetchSensCritiqueUserId(url: string, username: string): Promise<number> {
-  const { user } = userSchema.parse(await graphql(url, userQuery, { username })).data
+export async function fetchSCUserId(url: string, username: string): Promise<number> {
+  const { data } = await graphql(url, userSchema, userQuery, { username })
+  const { user } = data
   if (!user) throw new Error(`Unknown SensCritique user ${username}`)
   return user.id
 }
@@ -92,7 +91,8 @@ async function fetchCollection(url: string, username: string) {
   const seen: Record<string, ISeen> = {}
   for (let offset = 0; ; offset += collectionPageSize) {
     const variables = { username, limit: collectionPageSize, offset, universe: 'movie', action: 'DONE' }
-    const { user } = collectionSchema.parse(await graphql(url, collectionQuery, variables)).data
+    const { data } = await graphql(url, collectionSchema, collectionQuery, variables)
+    const { user } = data
     if (!user) throw new Error(`Unknown SensCritique user ${username}`)
     for (const { id, dateRelease, dateReleaseOriginal, yearOfProduction, otherUserInfos } of user.collection.products) {
       const release = dateReleaseOriginal ?? dateRelease ?? (yearOfProduction && `${yearOfProduction}`)
@@ -102,7 +102,7 @@ async function fetchCollection(url: string, username: string) {
   }
 }
 
-export async function fetchSensCritiqueRatings(
+export async function fetchSCRatings(
   url: string,
   userId: number,
   { since, pageSize = feedPageSize }: { since?: Date; pageSize?: number } = {},
@@ -110,7 +110,8 @@ export async function fetchSensCritiqueRatings(
   const ratings: IRatings = { dates: {} }
   for (let offset = 0; ; offset += pageSize) {
     const variables = { limit: pageSize, offset, universes: ['movie'], userId }
-    const groups = feedSchema.parse(await graphql(url, feedQuery, variables)).data.feed
+    const { data } = await graphql(url, feedSchema, feedQuery, variables)
+    const groups = data.feed
     const feeds = groups.flatMap(({ feeds }) => feeds)
     for (const { dateCreation, rating, product } of feeds) {
       if (since && dateCreation <= since) return ratings
@@ -123,9 +124,9 @@ export async function fetchSensCritiqueRatings(
   }
 }
 
-export async function fetchSensCritiqueWatched(url: string, username: string) {
+export async function fetchSCWatched(url: string, username: string) {
   const { userId, seen } = await fetchCollection(url, username)
-  const ratings = await fetchSensCritiqueRatings(url, userId)
+  const ratings = await fetchSCRatings(url, userId)
   const watched = Object.fromEntries(
     Object.entries(seen).map(([id, movie]) => [id, { ...movie, rated: ratings.dates[id] }]),
   )

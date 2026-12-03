@@ -1,11 +1,11 @@
 import {
-  SensCritiqueAccount,
-  fetchSensCritiqueUserId,
+  SCAccount,
+  fetchSCUserId,
   parseReleaseDate,
-  fetchSensCritiqueWatched,
-  syncSensCritique,
-  syncSensCritiqueActivity,
-} from '../../src/index.senscritique.js'
+  fetchSCWatched,
+  syncSC,
+  syncSCActivity,
+} from '../../src/index.sc.js'
 
 type IProduct = { id: number; dateDone?: string; dateRelease?: string; yearOfProduction?: number }
 type IFeed = { id: number; rating: number | null; dateCreation: string }
@@ -17,7 +17,7 @@ function respond(body: unknown) {
   return Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response)
 }
 
-function mockSensCritique(collection: IProduct[], feeds: IFeed[] = [], total = collection.length) {
+function mockSC(collection: IProduct[], feeds: IFeed[] = [], total = collection.length) {
   requests.length = 0
   vi.spyOn(global, 'fetch').mockImplementation((_url, init) => {
     const { query, variables } = JSON.parse(String(init?.body))
@@ -41,34 +41,34 @@ function mockSensCritique(collection: IProduct[], feeds: IFeed[] = [], total = c
 }
 
 function mockAccount(account: object | null) {
-  vi.spyOn(SensCritiqueAccount, 'findOne').mockReturnValue({ lean: vi.fn().mockResolvedValue(account) } as never)
+  vi.spyOn(SCAccount, 'findOne').mockReturnValue({ lean: vi.fn().mockResolvedValue(account) } as never)
 }
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-02'), toFake: ['Date'] })
-  vi.spyOn(SensCritiqueAccount, 'updateOne').mockResolvedValue({} as never)
+  vi.spyOn(SCAccount, 'updateOne').mockResolvedValue({} as never)
 })
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('fetchSensCritiqueUserId', () => {
+describe('fetchSCUserId', () => {
   it('should return the user id', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(() => respond({ data: { user: { id: 42 } } }))
-    expect(await fetchSensCritiqueUserId(url, 'aaduduv')).toBe(42)
+    expect(await fetchSCUserId(url, 'aaduduv')).toBe(42)
   })
 
   it('should fail on an unknown user', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(() => respond({ data: { user: null } }))
-    await expect(fetchSensCritiqueUserId(url, 'nobody')).rejects.toThrow('Unknown SensCritique user nobody')
+    await expect(fetchSCUserId(url, 'nobody')).rejects.toThrow('Unknown SensCritique user nobody')
   })
 })
 
-describe('fetchSensCritiqueWatched', () => {
+describe('fetchSCWatched', () => {
   it('should page through the seen movies', async () => {
-    mockSensCritique([{ id: 1 }, { id: 2 }], [], 1001)
-    const { watched } = await fetchSensCritiqueWatched(url, 'aaduduv')
+    mockSC([{ id: 1 }, { id: 2 }], [], 1001)
+    const { watched } = await fetchSCWatched(url, 'aaduduv')
     expect(Object.keys(watched)).toEqual(['1', '2'])
     expect(requests[1].variables).toEqual({
       username: 'aaduduv',
@@ -80,7 +80,7 @@ describe('fetchSensCritiqueWatched', () => {
   })
 
   it('should return the seen date, the latest rating date and the release date', async () => {
-    mockSensCritique(
+    mockSC(
       [
         { id: 1, dateDone: '2018-05-01', dateRelease: '2010-01-01' },
         { id: 2, yearOfProduction: 1999 },
@@ -91,7 +91,7 @@ describe('fetchSensCritiqueWatched', () => {
         { id: 2, rating: 6, dateCreation: '2019-01-01' },
       ],
     )
-    expect(await fetchSensCritiqueWatched(url, 'aaduduv')).toEqual({
+    expect(await fetchSCWatched(url, 'aaduduv')).toEqual({
       userId: 42,
       latest: new Date('2022-01-01'),
       watched: {
@@ -102,10 +102,10 @@ describe('fetchSensCritiqueWatched', () => {
   })
 })
 
-describe('syncSensCritique', () => {
+describe('syncSC', () => {
   it('should date a first import by seen date, else rating date, else release date', async () => {
     mockAccount({ username: 'aaduduv', watched: {} })
-    mockSensCritique(
+    mockSC(
       [
         { id: 1, dateDone: '2018-05-01', dateRelease: '2010-01-01' },
         { id: 2, dateRelease: '2010-01-01' },
@@ -114,8 +114,8 @@ describe('syncSensCritique', () => {
       ],
       [{ id: 2, rating: 7, dateCreation: '2021-01-01' }],
     )
-    await syncSensCritique(url, 'aaduduv')
-    expect(SensCritiqueAccount.updateOne).toHaveBeenCalledWith(
+    await syncSC(url, 'aaduduv')
+    expect(SCAccount.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       {
         userId: 42,
@@ -129,9 +129,9 @@ describe('syncSensCritique', () => {
 
   it('should date newly seen movies to the sync day and keep known ones', async () => {
     mockAccount({ watched: { 1: new Date('2026-11-01'), 2: null }, syncedAt: new Date('2026-11-20') })
-    mockSensCritique([{ id: 1 }, { id: 2, dateRelease: '2010-01-01' }, { id: 3, dateRelease: '2010-01-01' }])
-    await syncSensCritique(url, 'aaduduv')
-    expect(SensCritiqueAccount.updateOne).toHaveBeenCalledWith(
+    mockSC([{ id: 1 }, { id: 2, dateRelease: '2010-01-01' }, { id: 3, dateRelease: '2010-01-01' }])
+    await syncSC(url, 'aaduduv')
+    expect(SCAccount.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       expect.objectContaining({
         watched: { 1: new Date('2026-11-01'), 2: new Date('2010-01-01'), 3: new Date('2026-12-02') },
@@ -142,13 +142,13 @@ describe('syncSensCritique', () => {
 
   it('should keep the known movies when SensCritique returns none', async () => {
     mockAccount({ watched: { 1: null } })
-    mockSensCritique([])
-    await syncSensCritique(url, 'aaduduv')
-    expect(SensCritiqueAccount.updateOne).not.toHaveBeenCalled()
+    mockSC([])
+    await syncSC(url, 'aaduduv')
+    expect(SCAccount.updateOne).not.toHaveBeenCalled()
   })
 })
 
-describe('syncSensCritiqueActivity', () => {
+describe('syncSCActivity', () => {
   const synced = {
     username: 'aaduduv',
     userId: 42,
@@ -159,7 +159,7 @@ describe('syncSensCritiqueActivity', () => {
 
   it('should only add the movies rated since the last activity', async () => {
     mockAccount(synced)
-    mockSensCritique(
+    mockSC(
       [],
       [
         { id: 3, rating: 7, dateCreation: '2026-12-01' },
@@ -167,10 +167,10 @@ describe('syncSensCritiqueActivity', () => {
         { id: 2, rating: 8, dateCreation: '2026-11-28' },
       ],
     )
-    await syncSensCritiqueActivity(url, 'aaduduv')
+    await syncSCActivity(url, 'aaduduv')
     expect(requests).toHaveLength(1)
     expect(requests[0].variables).toEqual({ limit: 50, offset: 0, universes: ['movie'], userId: 42 })
-    expect(SensCritiqueAccount.updateOne).toHaveBeenCalledWith(
+    expect(SCAccount.updateOne).toHaveBeenCalledWith(
       { username: 'aaduduv' },
       { $set: { 'watched.3': new Date('2026-12-01'), activityAt: new Date('2026-12-01') } },
     )
@@ -178,15 +178,15 @@ describe('syncSensCritiqueActivity', () => {
 
   it('should run a full sync once a week', async () => {
     mockAccount({ ...synced, syncedAt: new Date('2026-11-20') })
-    mockSensCritique([{ id: 1 }])
-    await syncSensCritiqueActivity(url, 'aaduduv')
+    mockSC([{ id: 1 }])
+    await syncSCActivity(url, 'aaduduv')
     expect(requests[0].query).toContain('UserCollection')
   })
 
   it('should run a full sync for an account never imported', async () => {
     mockAccount({ username: 'aaduduv', watched: {} })
-    mockSensCritique([{ id: 1 }])
-    await syncSensCritiqueActivity(url, 'aaduduv')
+    mockSC([{ id: 1 }])
+    await syncSCActivity(url, 'aaduduv')
     expect(requests[0].query).toContain('UserCollection')
   })
 })
