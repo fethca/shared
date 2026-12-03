@@ -1,6 +1,7 @@
 import {
   SensCritiqueAccount,
   fetchSensCritiqueUserId,
+  parseReleaseDate,
   fetchSensCritiqueWatched,
   syncSensCritique,
   syncSensCritiqueActivity,
@@ -187,5 +188,18 @@ describe('syncSensCritiqueActivity', () => {
     mockSensCritique([{ id: 1 }])
     await syncSensCritiqueActivity(url, 'aaduduv')
     expect(requests[0].query).toContain('UserCollection')
+  })
+})
+
+describe('parseReleaseDate', () => {
+  it.each([
+    ['2010-05-21', new Date('2010-05-21')],
+    ['1968-10-00', new Date('1968-10-01')],
+    ['1988-00-00', new Date('1988-01-01')],
+    ['1999', new Date('1999-01-01')],
+    ['unknown', null],
+    [null, null],
+  ])('should parse %s', (release, expected) => {
+    expect(parseReleaseDate(release)).toEqual(expected)
   })
 })

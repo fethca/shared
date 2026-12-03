@@ -64,6 +64,14 @@ const feedSchema = z.object({
 export type ISeen = { dateDone: Date | null; release: Date | null; rated?: Date }
 export type IRatings = { dates: Record<string, Date>; latest?: Date }
 
+export function parseReleaseDate(release?: string | null | 0): Date | null {
+  if (!release) return null
+  const [year, month, day] = release.split('-')
+  const orFirst = (part?: string) => (Number(part) ? part : '01')
+  const date = new Date(`${year}-${orFirst(month)}-${orFirst(day)}`)
+  return isNaN(date.getTime()) ? null : date
+}
+
 async function graphql(url: string, query: string, variables: object): Promise<unknown> {
   const response = await fetch(url, {
     method: 'POST',
@@ -87,8 +95,8 @@ async function fetchCollection(url: string, username: string) {
     const { user } = collectionSchema.parse(await graphql(url, collectionQuery, variables)).data
     if (!user) throw new Error(`Unknown SensCritique user ${username}`)
     for (const { id, dateRelease, dateReleaseOriginal, yearOfProduction, otherUserInfos } of user.collection.products) {
-      const release = dateReleaseOriginal ?? dateRelease ?? (yearOfProduction && `${yearOfProduction}-01-01`)
-      seen[id] = { dateDone: otherUserInfos?.dateDone ?? null, release: release ? new Date(release) : null }
+      const release = dateReleaseOriginal ?? dateRelease ?? (yearOfProduction && `${yearOfProduction}`)
+      seen[id] = { dateDone: otherUserInfos?.dateDone ?? null, release: parseReleaseDate(release) }
     }
     if (offset + collectionPageSize >= user.collection.total) return { userId: user.id, seen }
   }
