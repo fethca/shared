@@ -150,6 +150,15 @@ export const providerSchema = z.object({ id: z.string(), name: z.string(), url: 
 
 export type IProviders = z.infer<typeof providerSchema>
 
+export const letterboxdSchema = z.object({
+  slug: z.string().optional(),
+  value: z.number().optional(),
+  votes: z.number().optional(),
+  lastUpdateDate: z.number(),
+})
+
+export type ILetterboxd = z.infer<typeof letterboxdSchema>
+
 export const SCSchema = scMovieSchema.omit({ medias: true }).merge(
   z.object({
     actors: z.array(actorSchema),
@@ -165,6 +174,7 @@ export const SCSchema = scMovieSchema.omit({ medias: true }).merge(
 export const movieSchema = z.object({
   senscritique: SCSchema,
   tmdb: tmbdbSchema.optional(),
+  letterboxd: letterboxdSchema.optional(),
   providers: z.array(providerSchema).default([]),
   search: z.string().default(''),
   popularity: z.number().default(0),
