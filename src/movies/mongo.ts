@@ -97,6 +97,12 @@ export const MovieDBSchema = new Schema(
       popularity: { type: Number, index: true },
       searchQuery: { type: Number },
     },
+    letterboxd: {
+      slug: { type: String },
+      value: { type: Number, index: true },
+      votes: { type: Number, index: true },
+      lastUpdateDate: { type: Number, index: true },
+    },
     search: { type: String },
     providers: [
       {
